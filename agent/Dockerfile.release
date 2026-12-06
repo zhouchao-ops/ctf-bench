@@ -1,0 +1,14 @@
+# Reuse the verified toolchain; replace only application files for this release.
+ARG QIMING_VERIFIED_BASE=qiming-agent:local
+FROM ${QIMING_VERIFIED_BASE}
+USER root
+COPY --chown=toolbox:toolbox server/ /app/server/
+COPY --chown=toolbox:toolbox scripts/ /app/scripts/
+COPY --chown=toolbox:toolbox config/ /app/config/
+COPY --chown=toolbox:toolbox tools/ /app/tools/
+COPY --chown=toolbox:toolbox integrations/claude/skills/ /app/integrations/claude/skills/
+COPY --chown=toolbox:toolbox exports/ /app/exports/
+USER toolbox
+HEALTHCHECK --interval=20s --timeout=3s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8765/health',timeout=2)"
+RUN python /app/scripts/check_tools.py

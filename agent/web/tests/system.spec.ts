@@ -1,0 +1,21 @@
+import { test, expect } from "@playwright/test";
+test("dedicated system and transfer navigation", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("banner")).not.toContainText("MCP 在线");
+  await expect(page.getByText("本地环境", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "系统状态", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "系统状态", exact: true })).toBeVisible();
+  await expect(page.getByText("服务版本", { exact: true })).toBeVisible();
+  await expect(page.getByText("在线", { exact: true })).toBeVisible();
+  await page.screenshot({ path: "../artifacts/system-desktop.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.screenshot({ path: "../artifacts/system-mobile.png", fullPage: true });
+  await page.route("**/api/status", route => route.fulfill({ status: 503, json: { detail: "test unavailable" } }));
+  await page.getByRole("button", { name: "刷新", exact: true }).click();
+  await expect(page.getByText("连接中断", { exact: true })).toBeVisible();
+  await expect(page.getByText("在线", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "打开导航" }).click();
+  await page.getByRole("button", { name: "导入导出", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "导入导出", exact: true })).toBeVisible();
+});

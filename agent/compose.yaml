@@ -1,0 +1,41 @@
+name: kali-toolbox
+services:
+  toolbox:
+    image: ${TOOLBOX_IMAGE:-kali-toolbox-toolbox:latest}
+    build:
+      context: .
+      args:
+        EXTRA_PACKAGES: ${EXTRA_PACKAGES:-}
+        PWN_EXTRA: ${PWN_EXTRA:-}
+        KALI_MIRROR: ${KALI_MIRROR:-http://http.kali.org/kali}
+    ports:
+      - "127.0.0.1:${PORT:-8765}:8765"
+    environment:
+      KALI_MCP_TOKEN: ${KALI_MCP_TOKEN:?Run ./scripts/setup.sh first}
+      KALI_ADMIN_TOKEN: ${KALI_ADMIN_TOKEN:-}
+      KALI_CONSOLE_NO_AUTH: ${KALI_CONSOLE_NO_AUTH:-true}
+      KALI_WORKER_TOKEN: ${KALI_WORKER_TOKEN:-}
+      KALI_AUTO_PUBLISH_TOOLS: ${KALI_AUTO_PUBLISH_TOOLS:-[]}
+      KALI_PUBLIC_URL: http://localhost:${PORT:-8765}
+      KALI_CONCURRENCY: ${KALI_CONCURRENCY:-4}
+      KALI_QUEUE_LIMIT: ${KALI_QUEUE_LIMIT:-128}
+      KALI_MCP_WAIT_SECONDS: ${KALI_MCP_WAIT_SECONDS:-3}
+      KALI_LOG_LIMIT: ${KALI_LOG_LIMIT:-16777216}
+    volumes:
+      - toolbox-data:/data
+      - ./workspace:/workspace
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 256
+    mem_limit: 1g
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+
+volumes:
+  toolbox-data:

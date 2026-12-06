@@ -1,0 +1,1043 @@
+tools:
+  # ---------- 信息搜集 ----------
+  - name: dns_lookup
+    title: DNS 查询
+    description: 查询指定域名的 DNS 记录。
+    group: 信息搜集
+    command: dig
+    args: ["+short", "+time=3", "+tries=1", "{{domain}}", "{{record}}"]
+    input_schema:
+      type: object
+      properties:
+        domain: {type: string, title: 域名, pattern: '^(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$', default: example.com}
+        record: {type: string, title: 记录类型, enum: [A, AAAA, MX, TXT, NS, CNAME], default: A}
+      required: [domain]
+      additionalProperties: false
+    timeout: 30
+    enabled: true
+
+  - name: whois_lookup
+    title: WHOIS 查询
+    description: 查询域名或 IP 的注册信息与归属。
+    group: 信息搜集
+    command: whois
+    args: ["-H", "{{target}}"]
+    input_schema:
+      type: object
+      properties:
+        target: {type: string, title: 域名或 IP, description: 域名或 IP 地址, pattern: '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$', default: example.com}
+      required: [target]
+      additionalProperties: false
+    timeout: 60
+    enabled: true
+
+  - name: nmap_port_scan
+    title: 端口扫描
+    description: 用 TCP 连接扫描探测目标开放的端口，无需 root 权限。
+    group: 信息搜集
+    command: nmap
+    args: ["-sT", "-Pn", "-n", "--open", "-T4", "-p", "{{ports}}", "{{target}}"]
+    input_schema:
+      type: object
+      properties:
+        target:
+          type: string
+          title: 目标
+          description: IP、域名或 CIDR 网段
+          pattern: '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?(?:/\d{1,3})?$'
+          default: 'localhost'
+        ports:
+          type: string
+          title: 端口范围
+          description: 端口或范围，如 22,80,443 或 1-1000；网段扫描请缩小范围
+          pattern: '^[0-9][0-9,-]{0,199}$'
+          default: '1-1000'
+      required: [target, ports]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: nmap_service_scan
+    title: 服务与版本识别
+    description: 对指定端口做服务与版本探测，确认端口上运行的服务。
+    group: 信息搜集
+    command: nmap
+    args: ["-sT", "-sV", "--version-light", "-Pn", "-n", "--open", "-T4", "-p", "{{ports}}", "{{target}}"]
+    input_schema:
+      type: object
+      properties:
+        target:
+          type: string
+          title: 目标
+          description: IP 或域名
+          pattern: '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?(?:/\d{1,3})?$'
+          default: 'localhost'
+        ports:
+          type: string
+          title: 端口范围
+          description: 端口或范围，默认常见端口
+          pattern: '^[0-9][0-9,-]{0,199}$'
+          default: '21,22,23,25,53,80,110,111,135,139,143,443,445,993,995,3306,3389,5432,5900,6379,8080,8443'
+      required: [target, ports]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: nmap_script_scan
+    title: NSE 脚本扫描
+    description: 对指定端口运行 Nmap NSE 脚本，做服务枚举与已知漏洞探测。
+    group: 信息搜集
+    command: nmap
+    args: ["-sT", "-Pn", "-n", "-T4", "-p", "{{ports}}", "--script", "{{script}}", "{{target}}"]
+    input_schema:
+      type: object
+      properties:
+        target:
+          type: string
+          title: 目标
+          description: IP 或域名
+          pattern: '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?(?:/\d{1,3})?$'
+          default: 'localhost'
+        ports:
+          type: string
+          title: 端口范围
+          description: 端口或范围，如 80,443
+          pattern: '^[0-9][0-9,-]{0,199}$'
+          default: '80,443'
+        script:
+          type: string
+          title: NSE 脚本
+          description: 脚本名或分类，vuln 为漏洞探测分类
+          enum: [default, banner, http-title, http-headers, http-methods, http-enum, http-shellshock, ssl-enum-ciphers, ssh-auth-methods, ftp-anon, smb-os-discovery, smb-enum-shares, mysql-info, vuln]
+          default: default
+      required: [target, ports, script]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: subdomain_enum
+    title: 子域名枚举
+    description: 用字典爆破目标的子域名并解析出对应 IP。
+    group: 信息搜集
+    command: gobuster
+    args: ["dns", "--domain", "{{domain}}", "-w", "{{wordlist}}", "-t", "20", "-q", "--timeout", "5s"]
+    input_schema:
+      type: object
+      properties:
+        domain:
+          type: string
+          title: 域名
+          description: 顶级域名，如 example.com
+          pattern: '^(?=.{1,253}$)[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$'
+          default: example.com
+        wordlist:
+          type: string
+          title: 字典
+          description: 子域名字典路径
+          pattern: '^/[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: /app/tools/wordlists/subdomains.txt
+      required: [domain, wordlist]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: web_fingerprint
+    title: Web 指纹识别
+    description: 识别目标网站的 CMS、框架、中间件与版本信息。
+    group: 信息搜集
+    command: whatweb
+    args: ["--color=never", "--no-errors", "--max-threads", "10", "{{url}}"]
+    input_schema:
+      type: object
+      properties:
+        url: {type: string, title: URL, description: 目标地址, pattern: '^https?://[^\s]+$', maxLength: 2048, default: 'http://localhost/'}
+      required: [url]
+      additionalProperties: false
+    timeout: 600
+    enabled: true
+
+  # ---------- Web 渗透 ----------
+  - name: http_request
+    title: HTTP 请求
+    description: 发送自定义 HTTP 请求并返回状态行、响应头与响应体，用于验证注入、越权等问题。
+    group: Web渗透
+    command: python3
+    args: ["/app/tools/http_request.py", "--url", "{{url}}", "--method", "{{method}}", "--header", "{{header}}", "--data", "{{data}}", "--timeout", "{{timeout}}", "--follow", "{{follow}}"]
+    input_schema:
+      type: object
+      properties:
+        url:
+          type: string
+          title: URL
+          description: 完整地址，含查询字符串
+          pattern: '^https?://[^\s]+$'
+          maxLength: 2048
+          default: 'http://localhost/'
+        method:
+          type: string
+          title: 方法
+          description: HTTP 请求方法
+          enum: [GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS]
+          default: GET
+        header:
+          type: string
+          title: 请求头
+          description: '每行一个，如 Cookie: a=b；留空表示不附加'
+          maxLength: 2000
+          default: ''
+        data:
+          type: string
+          title: 请求体
+          description: POST/PUT 提交的数据；留空表示不带请求体
+          maxLength: 8000
+          default: ''
+        timeout:
+          type: integer
+          title: 超时
+          description: 单次请求超时秒数
+          minimum: 1
+          maximum: 60
+          default: 15
+        follow:
+          type: boolean
+          title: 跟随跳转
+          description: 是否跟随 3xx 跳转
+          default: false
+      required: [url]
+      additionalProperties: false
+    timeout: 120
+    enabled: true
+
+  - name: gobuster_dir
+    title: 目录爆破
+    description: 用字典枚举 Web 目录与文件，发现未公开的路径。
+    group: Web渗透
+    command: gobuster
+    args: ["dir", "-u", "{{url}}", "-w", "{{wordlist}}", "-x", "{{extensions}}", "-t", "{{threads}}", "-k", "-q", "--no-error", "--timeout", "10s"]
+    input_schema:
+      type: object
+      properties:
+        url:
+          type: string
+          title: URL
+          description: 目标站点根地址
+          pattern: '^https?://[^\s]+$'
+          maxLength: 2048
+          default: 'http://localhost/'
+        wordlist:
+          type: string
+          title: 字典
+          description: 目录字典路径，如 /usr/share/seclists/Discovery/Web-Content/common.txt
+          pattern: '^/[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: /usr/share/dirb/wordlists/common.txt
+        extensions:
+          type: string
+          title: 扩展名
+          description: 追加尝试的文件扩展名，逗号分隔
+          pattern: '^[A-Za-z0-9,]{1,200}$'
+          default: 'php,html,txt,bak'
+        threads:
+          type: integer
+          title: 并发
+          description: 并发线程数
+          minimum: 1
+          maximum: 100
+          default: 20
+      required: [url, wordlist, extensions, threads]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: ffuf_fuzz
+    title: 路径与参数 Fuzz
+    description: 用字典替换 URL 中的 FUZZ 关键字做模糊测试，可按状态码过滤结果。
+    group: Web渗透
+    command: ffuf
+    args: ["-u", "{{url}}", "-w", "{{wordlist}}", "-mc", "{{match_codes}}", "-t", "{{threads}}", "-ac", "-s"]
+    input_schema:
+      type: object
+      properties:
+        url:
+          type: string
+          title: URL
+          description: 含 FUZZ 关键字的地址，如 http://host/api/FUZZ
+          pattern: '^https?://[^\s]+$'
+          maxLength: 2048
+          default: 'http://localhost/FUZZ'
+        wordlist:
+          type: string
+          title: 字典
+          description: 用于替换 FUZZ 的字典路径
+          pattern: '^/[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: /usr/share/dirb/wordlists/common.txt
+        match_codes:
+          type: string
+          title: 匹配状态码
+          description: 命中并输出的 HTTP 状态码，逗号分隔或 all
+          pattern: '^([0-9]{3},){0,11}([0-9]{3}|all)$'
+          default: '200,204,301,302,307,401,403'
+        threads:
+          type: integer
+          title: 并发
+          description: 并发请求数
+          minimum: 1
+          maximum: 200
+          default: 40
+      required: [url, wordlist, match_codes, threads]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: sqlmap_get
+    title: SQL 注入检测（GET）
+    description: 对带参数的 GET 地址做 SQL 注入检测，全程自动应答。
+    group: Web渗透
+    command: sqlmap
+    args: ["-u", "{{url}}", "--batch", "--smart", "--level", "{{level}}", "--risk", "{{risk}}", "--timeout", "10", "--retries", "1"]
+    input_schema:
+      type: object
+      properties:
+        url:
+          type: string
+          title: URL
+          description: 含参数的地址，如 http://host/item.php?id=1
+          pattern: '^https?://[^\s]+$'
+          maxLength: 2048
+          default: 'http://localhost/?id=1'
+        level:
+          type: integer
+          title: 检测级别
+          description: 1-5，越大覆盖越多也越慢
+          minimum: 1
+          maximum: 5
+          default: 1
+        risk:
+          type: integer
+          title: 风险等级
+          description: 1-3，越大使用的注入载荷越激进
+          minimum: 1
+          maximum: 3
+          default: 1
+      required: [url, level, risk]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: sqlmap_post
+    title: SQL 注入检测（POST）
+    description: 对 POST 表单做 SQL 注入检测，全程自动应答。
+    group: Web渗透
+    command: sqlmap
+    args: ["-u", "{{url}}", "--data", "{{data}}", "--batch", "--smart", "--level", "{{level}}", "--risk", "{{risk}}", "--timeout", "10", "--retries", "1"]
+    input_schema:
+      type: object
+      properties:
+        url:
+          type: string
+          title: URL
+          description: 表单提交地址
+          pattern: '^https?://[^\s]+$'
+          maxLength: 2048
+          default: 'http://localhost/login'
+        data:
+          type: string
+          title: 表单数据
+          description: POST 数据，如 user=admin&pass=1
+          pattern: '^[^\s]{1,1000}$'
+          default: 'user=admin&pass=1'
+        level:
+          type: integer
+          title: 检测级别
+          description: 1-5，越大覆盖越多也越慢
+          minimum: 1
+          maximum: 5
+          default: 1
+        risk:
+          type: integer
+          title: 风险等级
+          description: 1-3，越大使用的注入载荷越激进
+          minimum: 1
+          maximum: 3
+          default: 1
+      required: [url, data, level, risk]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: nikto_scan
+    title: Web 漏洞扫描
+    description: 用 Nikto 扫描 Web 服务器的危险文件、错误配置与已知漏洞。
+    group: Web渗透
+    command: nikto
+    args: ["-h", "{{url}}", "-maxtime", "{{max_time}}", "-nointeractive", "-nolookup"]
+    input_schema:
+      type: object
+      properties:
+        url:
+          type: string
+          title: URL
+          description: 目标站点地址
+          pattern: '^https?://[^\s]+$'
+          maxLength: 2048
+          default: 'http://localhost/'
+        max_time:
+          type: string
+          title: 扫描上限
+          description: 单目标最长扫描时间，如 900s、15m、1h；实测每主机 5-20 分钟属正常
+          pattern: '^[0-9]{1,4}[smh]$'
+          default: 900s
+      required: [url, max_time]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  # ---------- 口令爆破 ----------
+  - name: hydra_login
+    title: 服务口令爆破
+    description: 用 Hydra 对网络服务做在线口令爆破，命中一组口令后立即停止。
+    group: 口令爆破
+    command: hydra
+    args: ["-l", "{{username}}", "-P", "{{wordlist}}", "-s", "{{port}}", "-t", "{{threads}}", "-f", "-I", "{{protocol}}://{{target}}"]
+    input_schema:
+      type: object
+      properties:
+        protocol:
+          type: string
+          title: 协议
+          description: 目标服务类型
+          enum: [ssh, ftp, telnet, mysql, postgres, mssql, mongodb, smb, rdp, vnc, http-get, smtp, pop3, imap]
+          default: ssh
+        target:
+          type: string
+          title: 目标
+          description: IP 或域名
+          pattern: '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$'
+          default: 'localhost'
+        port:
+          type: integer
+          title: 端口
+          description: 服务端口，如 SSH 22、FTP 21、HTTP 80
+          minimum: 1
+          maximum: 65535
+          default: 22
+        username:
+          type: string
+          title: 用户名
+          description: 待爆破的单个用户名
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$'
+          default: admin
+        wordlist:
+          type: string
+          title: 口令字典
+          description: 口令字典路径；默认 rockyou.txt 按流行度排序，在线爆破受 300 秒上限约束只会覆盖前段
+          pattern: '^/[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: /usr/share/wordlists/rockyou.txt
+        threads:
+          type: integer
+          title: 并发
+          description: 并发任务数，过大易触发服务端锁定
+          minimum: 1
+          maximum: 16
+          default: 4
+      required: [protocol, target, port, username, wordlist, threads]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: hydra_http_post
+    title: 表单口令爆破
+    description: 用 Hydra 的 http-post-form 模块爆破 Web 登录表单。
+    group: 口令爆破
+    command: hydra
+    args: ["-l", "{{username}}", "-P", "{{wordlist}}", "-s", "{{port}}", "-t", "{{threads}}", "-f", "-I", "{{target}}", "{{module}}", "{{path}}:{{body}}:F={{failure}}"]
+    input_schema:
+      type: object
+      properties:
+        module:
+          type: string
+          title: 表单模块
+          description: HTTPS 站点选择 https-post-form
+          enum: [http-post-form, https-post-form]
+          default: http-post-form
+        target:
+          type: string
+          title: 目标
+          description: 站点 IP 或域名
+          pattern: '^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$'
+          default: 'localhost'
+        port:
+          type: integer
+          title: 端口
+          description: Web 服务端口
+          minimum: 1
+          maximum: 65535
+          default: 80
+        path:
+          type: string
+          title: 登录路径
+          description: 表单所在路径，以 / 开头
+          pattern: '^/[^\s:]{0,200}$'
+          default: /login
+        body:
+          type: string
+          title: 表单字段
+          description: 'POST 数据，用 ^USER^ 与 ^PASS^ 占位，如 user=^USER^&pass=^PASS^'
+          pattern: '^[^\s:]{1,500}$'
+          default: 'user=^USER^&pass=^PASS^&submit=Login'
+        failure:
+          type: string
+          title: 失败标志
+          description: 登录失败时响应中出现的字符串
+          pattern: '^[^\s:]{1,100}$'
+          default: incorrect
+        username:
+          type: string
+          title: 用户名
+          description: 待爆破的单个用户名
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$'
+          default: admin
+        wordlist:
+          type: string
+          title: 口令字典
+          description: 口令字典路径；默认 rockyou.txt，一般只覆盖字典前段
+          pattern: '^/[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: /usr/share/wordlists/rockyou.txt
+        threads:
+          type: integer
+          title: 并发
+          description: 并发任务数
+          minimum: 1
+          maximum: 16
+          default: 8
+      required: [module, target, port, path, body, failure, username, wordlist, threads]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: john_crack
+    title: 哈希破解
+    description: 用 John the Ripper 配合字典破解哈希文件中的口令。
+    group: 口令爆破
+    command: python3
+    args: ["/app/tools/john.py", "--file", "{{file}}", "--wordlist", "{{wordlist}}", "--format", "{{format}}"]
+    input_schema:
+      type: object
+      properties:
+        file:
+          type: string
+          title: 哈希文件
+          description: 存放哈希的文件，如 /workspace/hash.txt 或 ./hash.txt
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: hash.txt
+        wordlist:
+          type: string
+          title: 口令字典
+          description: 口令字典路径；默认 rockyou.txt，离线破解可改更小或更大字典
+          pattern: '^/[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: /usr/share/wordlists/rockyou.txt
+        format:
+          type: string
+          title: 哈希格式
+          description: auto 交给 John 识别；32 位十六进制摘要常被识别成 LM，此时应显式指定 raw-md5
+          pattern: '^[A-Za-z0-9_-]{1,40}$'
+          default: auto
+      required: [file, wordlist, format]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: john_show
+    title: 查看破解结果
+    description: 显示 John 已破解出的哈希与对应口令，格式需与破解时一致。
+    group: 口令爆破
+    command: python3
+    args: ["/app/tools/john.py", "--file", "{{file}}", "--format", "{{format}}", "--show"]
+    input_schema:
+      type: object
+      properties:
+        file:
+          type: string
+          title: 哈希文件
+          description: 之前交给 john_crack 的文件
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: hash.txt
+        format:
+          type: string
+          title: 哈希格式
+          description: 与 john_crack 使用相同的格式，auto 表示自动识别
+          pattern: '^[A-Za-z0-9_-]{1,40}$'
+          default: auto
+      required: [file, format]
+      additionalProperties: false
+    timeout: 120
+    enabled: true
+
+  # ---------- 二进制 ----------
+  - name: file_type
+    title: 文件类型
+    description: 识别文件的真实类型、架构与链接方式。
+    group: 二进制
+    command: file
+    args: ["-b", "--", "{{path}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: chall
+      required: [path]
+      additionalProperties: false
+    timeout: 60
+    enabled: true
+
+  - name: strings_extract
+    title: 提取字符串
+    description: 提取文件中的可打印字符串，用于定位提示信息与敏感数据。
+    group: 二进制
+    command: strings
+    args: ["-n", "{{min_len}}", "--", "{{path}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: chall
+        min_len:
+          type: integer
+          title: 最短长度
+          description: 只输出不少于该长度的字符串，调大可减少噪声
+          minimum: 4
+          maximum: 64
+          default: 4
+      required: [path, min_len]
+      additionalProperties: false
+    timeout: 300
+    enabled: true
+
+  - name: elf_view
+    title: ELF 结构
+    description: 查看 ELF 文件的文件头、节、段、符号表、动态链接与重定位信息。
+    group: 二进制
+    command: python3
+    args: ["/app/tools/elf_view.py", "--path", "{{path}}", "--view", "{{view}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: chall
+        view:
+          type: string
+          title: 视图
+          description: 要查看的结构；all 输出全部
+          enum: [header, sections, segments, symbols, dynamic, relocations, notes, all]
+          default: header
+      required: [path, view]
+      additionalProperties: false
+    timeout: 300
+    enabled: true
+
+  - name: disassemble
+    title: 反汇编
+    description: 用 objdump、radare2 或 GDB 反汇编指定函数或地址。
+    group: 二进制
+    command: python3
+    args: ["/app/tools/disassemble.py", "--path", "{{path}}", "--engine", "{{engine}}", "--target", "{{target}}", "--count", "{{count}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: chall
+        engine:
+          type: string
+          title: 引擎
+          description: 反汇编使用的工具
+          enum: [objdump, radare2, gdb]
+          default: objdump
+        target:
+          type: string
+          title: 目标
+          description: 函数名或地址，如 main、0x401136；留空则从 .text 起始处开始
+          pattern: '^[A-Za-z0-9._@$]{0,128}$'
+          default: ''
+        count:
+          type: integer
+          title: 输出行数上限
+          description: 最多返回的指令行数，超出部分丢弃
+          minimum: 20
+          maximum: 2000
+          default: 200
+      required: [path, engine, target, count]
+      additionalProperties: false
+    timeout: 900
+    enabled: true
+
+  - name: checksec
+    title: 保护机制检测
+    description: 检测二进制的架构与 CANARY、NX、PIE、RELRO、FORTIFY 保护。
+    group: 二进制
+    command: /usr/bin/env
+    args: ["TERM=dumb", "/usr/bin/python3", "/app/tools/checksec_report.py", "--path", "{{path}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: chall
+      required: [path]
+      additionalProperties: false
+    timeout: 120
+    enabled: true
+
+  - name: binwalk_scan
+    title: 固件与嵌套文件扫描
+    description: 用 Binwalk 扫描文件中嵌入的压缩包、文件系统与特征数据。
+    group: 二进制
+    command: binwalk
+    args: ["{{path}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: firmware.bin
+      required: [path]
+      additionalProperties: false
+    timeout: 900
+    enabled: true
+
+  - name: r2_functions
+    title: 函数列表
+    description: 用 radare2 分析二进制并列出识别到的函数与地址。
+    group: 二进制
+    command: radare2
+    args: ["-q", "-e", "scr.color=0", "-e", "bin.relocs.apply=true", "-e", "anal.timeout=120", "-c", "aaa; afl", "{{path}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: chall
+      required: [path]
+      additionalProperties: false
+    timeout: 900
+    enabled: true
+
+  - name: bin_run
+    title: 运行二进制
+    description: 执行本机或 x86-64 ELF；ARM 容器自动使用 QEMU 和 x86-64 sysroot。支持参数、文本/hex/base64
+      输入；实时输出，超时保留结果。
+    group: 二进制
+    command: /usr/bin/python3
+    args:
+    - /app/tools/bin_run.py
+    input_mode: json_stdin
+    dependencies:
+      apt:
+      - qemu-user
+      - libc6-amd64-cross
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: ^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$
+          default: chall
+        arguments:
+          type: string
+          title: 命令行参数
+          default: ''
+          maxLength: 16000
+        stdin:
+          type: string
+          title: 标准输入
+          default: ''
+          maxLength: 131072
+        stdin_encoding:
+          type: string
+          title: 输入编码
+          default: escaped
+          enum:
+          - escaped
+          - text
+          - hex
+          - base64
+        engine:
+          type: string
+          title: 运行引擎
+          default: auto
+          enum:
+          - auto
+          - native
+          - qemu_x86_64
+        sysroot:
+          type: string
+          title: Guest sysroot
+          default: /usr/x86_64-linux-gnu
+        timeout:
+          type: integer
+          title: 超时秒数
+          default: 10
+          minimum: 1
+          maximum: 300
+      required:
+      - path
+      additionalProperties: false
+    timeout: 330
+    enabled: true
+    workspace_mode: task
+
+  # ---------- Pwn ----------
+  - name: rop_gadgets
+    title: ROP Gadget 搜索
+    description: 用 ROPgadget 在二进制中搜索 ROP 利用链所需的 gadget。
+    group: Pwn
+    command: ROPgadget
+    args: ["--binary", "{{path}}", "--only", "{{filter}}", "--depth", "{{depth}}"]
+    input_schema:
+      type: object
+      properties:
+        path:
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: '^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$'
+          default: chall
+        filter:
+          type: string
+          title: 过滤
+          description: gadget 指令正则，如 pop|ret、syscall|int 0x80
+          pattern: '^[A-Za-z0-9 _|+.,#x-]{1,200}$'
+          default: 'pop|ret|syscall|leave'
+        depth:
+          type: integer
+          title: 最大指令数
+          description: gadget 允许的最长指令条数
+          minimum: 4
+          maximum: 20
+          default: 8
+      required: [path, filter, depth]
+      additionalProperties: false
+    timeout: 1800
+    enabled: true
+
+  - name: python_run
+    title: Python 批量计算
+    description: 在系统 Python 中执行代码，内含 numpy、pwntools、capstone、unicorn。NumPy 适合分块向量化搜索；timeout
+      可选，最大 1800 秒。
+    group: 二进制
+    command: /usr/bin/python3
+    args:
+    - /app/tools/python_run.py
+    input_mode: json_stdin
+    dependencies:
+      apt:
+      - python3-numpy
+    input_schema:
+      type: object
+      properties:
+        code:
+          type: string
+          title: Python 代码
+          default: import numpy as np; print(np.arange(10).sum())
+          maxLength: 128000
+        stdin:
+          type: string
+          title: 标准输入
+          default: ''
+          maxLength: 131072
+        timeout:
+          type: integer
+          title: 超时秒数
+          default: 120
+          minimum: 1
+          maximum: 1800
+      required:
+      - code
+      additionalProperties: false
+    timeout: 1830
+    enabled: true
+    workspace_mode: shared
+
+  # ---------- 工作区 ----------
+  - name: workspace_list
+    title: 工作区文件
+    description: 列出容器工作区中的文件与目录。
+    group: 工作区
+    command: ls
+    args: ["-lah", "--", "."]
+    input_schema: {type: object, properties: {}, additionalProperties: false}
+    timeout: 30
+    enabled: true
+
+  - name: unicorn_elf_run
+    title: Unicorn ELF 模拟
+    description: 加载 x86-64 ELF 的 PT_LOAD 段，支持局部函数、寄存器/内存初始化、断点、轨迹及步数限制。仅模拟 read/write/exit/brk/arch_prctl；不加载动态解释器或共享库，完整动态程序使用
+      bin_run。地址均为加载后虚拟地址。
+    group: 二进制
+    command: /usr/bin/python3
+    args:
+    - /app/tools/unicorn_elf.py
+    input_mode: json_stdin
+    dependencies:
+      apt:
+      - python3-unicorn
+      - python3-pyelftools
+    input_schema:
+      type: object
+      properties:
+        path: &id001
+          type: string
+          title: 文件路径
+          description: 相对工作区 /workspace 或绝对路径，不含空格
+          pattern: ^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$
+          default: chall
+        arguments: &id002
+          type: string
+          title: 命令行参数
+          default: ''
+          maxLength: 16000
+        stdin: &id003
+          type: string
+          title: 标准输入
+          default: ''
+          maxLength: 131072
+        stdin_encoding: &id004
+          type: string
+          title: 输入编码
+          default: escaped
+          enum:
+          - escaped
+          - text
+          - hex
+          - base64
+        mode:
+          type: string
+          title: 执行模式
+          default: process
+          enum:
+          - process
+          - function
+        entry:
+          type: string
+          title: 入口地址
+          default: ''
+        load_base:
+          type: string
+          title: PIE 加载基址
+          default: '0x400000'
+        until:
+          type: string
+          title: 停止地址
+          default: ''
+        breakpoints:
+          type: string
+          title: 断点地址（逗号分隔）
+          default: ''
+        registers:
+          type: string
+          title: 寄存器 JSON
+          default: '{}'
+          maxLength: 4000
+        memory:
+          type: string
+          title: 内存初始化 JSON
+          default: '[]'
+          maxLength: 131072
+        inspect:
+          type: string
+          title: 内存读取 JSON
+          default: '[]'
+          maxLength: 8000
+        max_instructions:
+          type: integer
+          title: 最大指令数
+          default: 100000
+          minimum: 1
+          maximum: 5000000
+        timeout:
+          type: integer
+          title: 超时秒数
+          default: 10
+          minimum: 1
+          maximum: 120
+        trace_limit:
+          type: integer
+          title: 保留末尾指令数
+          default: 32
+          minimum: 0
+          maximum: 2000
+      required:
+      - path
+      additionalProperties: false
+    timeout: 150
+    enabled: true
+    workspace_mode: task
+  - name: gdb_x86_64
+    title: QEMU 跨架构调试
+    description: 启动独立 QEMU/GDB 会话，执行多行 GDB 命令，如 break、continue、stepi、info registers。使用每次调用独立的
+      Unix socket，不占共享 TCP 端口；返回后结束会话。
+    group: 二进制
+    command: /usr/bin/python3
+    args:
+    - /app/tools/gdb_run.py
+    input_mode: json_stdin
+    dependencies:
+      apt:
+      - gdb-multiarch
+      - qemu-user
+      - libc6-amd64-cross
+    input_schema:
+      type: object
+      properties:
+        path: *id001
+        arguments: *id002
+        stdin: *id003
+        stdin_encoding: *id004
+        commands:
+          type: string
+          title: GDB 命令
+          default: 'info registers
+
+            x/10i $pc'
+          maxLength: 32000
+        sysroot:
+          type: string
+          title: Guest sysroot
+          default: /usr/x86_64-linux-gnu
+        timeout:
+          type: integer
+          title: 超时秒数
+          default: 30
+          minimum: 1
+          maximum: 300
+      required:
+      - path
+      additionalProperties: false
+    timeout: 330
+    enabled: true
+    workspace_mode: task

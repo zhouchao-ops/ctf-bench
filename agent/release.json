@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "product": "启明",
+  "architecture": "amd64",
+  "image": "qiming-agent:20261019-amd64",
+  "image_id": "sha256:ddaff7e5047216197dd724a34b5ef19ba33828ab9bfdcceaf9726dcb1efba04a",
+  "image_file": "images/qiming-agent.tar",
+  "source_commit": "023283e7b412789d54f4fd3c13d82d60f2627afe",
+  "source_tree": "1d3c1c0bc5d2460d05a2e987a9ee47e1cdd7afe7"
+}

@@ -1,0 +1,15 @@
+.venv
+web/node_modules
+web/dist
+web/dist-next
+__pycache__
+.pytest_cache
+.ruff_cache
+.git
+.env
+.env.*
+data
+artifacts
+deployment
+workspace
+images

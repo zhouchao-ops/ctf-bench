@@ -1,0 +1,23 @@
+services:
+  toolbox:
+    image: ${CLAUDE_IMAGE:-kali-toolbox-claude:latest}
+    build:
+      dockerfile: Dockerfile.claude
+      args:
+        MCP_BASE_IMAGE: ${MCP_BASE_IMAGE:-kali-toolbox-toolbox:latest}
+        CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.285}
+    environment:
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_AUTH_TOKEN: ${ANTHROPIC_AUTH_TOKEN:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      CLAUDE_PROMPT: ${CLAUDE_PROMPT:-}
+      CLAUDE_PROMPT_FILE: ${CLAUDE_PROMPT_FILE:-}
+      CLAUDE_COMMAND: ${CLAUDE_COMMAND:-claude}
+      CLAUDE_WORKDIR: ${CLAUDE_WORKDIR:-/workspace}
+      CLAUDE_ALLOWED_TOOLS: ${CLAUDE_ALLOWED_TOOLS:-Read,Write,Edit,Glob,Grep,Bash,Skill,mcp__kali-toolbox__*}
+    tmpfs:
+      - /tmp:rw,nosuid,size=256m
+      - /home/toolbox/.claude:rw,nosuid,uid=1000,gid=1000,size=128m
+    mem_limit: 2g
+    stop_grace_period: 30s

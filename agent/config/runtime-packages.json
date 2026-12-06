@@ -1,0 +1,12 @@
+{
+  "apt": [
+    "gdb-multiarch",
+    "libc6-amd64-cross",
+    "mariadb-client",
+    "python3-numpy",
+    "python3-pyelftools",
+    "python3-unicorn",
+    "qemu-user-static",
+    "redis-tools"
+  ]
+}

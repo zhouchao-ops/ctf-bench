@@ -1,0 +1,18 @@
+{
+  "format": "kali-toolbox",
+  "version": 1,
+  "module": "toolsets",
+  "exported_at": "2026-10-01T02:10:05.074419+00:00",
+  "records": [
+    {
+      "id": "binary_lab",
+      "name": "跨架构与模拟",
+      "tools": [
+        "bin_run",
+        "python_run",
+        "unicorn_elf_run",
+        "gdb_x86_64"
+      ]
+    }
+  ]
+}

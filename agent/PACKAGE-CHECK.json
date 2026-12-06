@@ -1,0 +1,15 @@
+{
+  "backend_tests_passed": 288,
+  "relocated_startup": "passed",
+  "initial_saved_keys": 0,
+  "initial_conversations": 0,
+  "skills": 5,
+  "tools_available": 30,
+  "web_assets": 14,
+  "local_tool_execution": "passed",
+  "experience_propose_verify_search": "passed",
+  "private_keys": 0,
+  "host_absolute_paths": 0,
+  "fixed_deployment_addresses": 0,
+  "runtime_data_included": false
+}

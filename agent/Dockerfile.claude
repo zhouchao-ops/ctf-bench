@@ -1,0 +1,31 @@
+ARG MCP_BASE_IMAGE=kali-toolbox-toolbox:latest
+ARG NODE_IMAGE=node:24-bookworm-slim
+FROM ${NODE_IMAGE} AS claude
+ARG CLAUDE_CODE_VERSION=2.1.285
+RUN npm install --global @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} \
+    && claude --version
+WORKDIR /build
+COPY web/package*.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM ${MCP_BASE_IMAGE}
+USER root
+COPY --from=claude /usr/local/bin/node /usr/local/bin/node
+COPY --from=claude /usr/local/lib/node_modules/@anthropic-ai /usr/local/lib/node_modules/@anthropic-ai
+RUN node -e 'const fs=require("fs"); const root="/usr/local/lib/node_modules/@anthropic-ai/claude-code/"; fs.symlinkSync(root+require(root+"package.json").bin.claude,"/usr/local/bin/claude")' \
+    && mkdir -p /home/toolbox/.claude && chown toolbox:toolbox /home/toolbox/.claude
+COPY --chown=toolbox:toolbox server/ /app/server/
+COPY --chown=toolbox:toolbox integrations/claude/skills/ /app/integrations/claude/skills/
+COPY --chown=toolbox:toolbox scripts/claude_container.py /app/scripts/claude_container.py
+COPY --chown=toolbox:toolbox scripts/xingyun.py scripts/xingyun.sh scripts/qiming.py scripts/qiming.sh scripts/claude.sh /app/scripts/
+COPY --from=claude --chown=toolbox:toolbox /build/dist /app/web/dist
+RUN chmod +x /app/scripts/xingyun.py /app/scripts/xingyun.sh /app/scripts/qiming.py /app/scripts/qiming.sh /app/scripts/claude.sh \
+    && ln -s /app/scripts/xingyun.py /usr/local/bin/xingyun \
+    && ln -s /app/scripts/qiming.py /usr/local/bin/qiming
+ENV CLAUDE_CONFIG_DIR=/home/toolbox/.claude \
+    DISABLE_AUTOUPDATER=1
+USER toolbox
+RUN claude --version
+CMD ["python", "/app/scripts/claude_container.py"]

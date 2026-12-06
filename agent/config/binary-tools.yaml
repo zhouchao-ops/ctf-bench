@@ -1,0 +1,229 @@
+tools:
+- name: bin_run
+  title: 运行二进制
+  description: 执行本机或 x86-64 ELF；ARM 容器自动使用 QEMU 和 x86-64 sysroot。支持参数、文本/hex/base64
+    输入；实时输出，超时保留结果。
+  group: 二进制
+  command: /usr/bin/python3
+  args:
+  - /app/tools/bin_run.py
+  input_mode: json_stdin
+  dependencies:
+    apt:
+    - qemu-user
+    - libc6-amd64-cross
+  input_schema:
+    type: object
+    properties:
+      path: &id001
+        type: string
+        title: 文件路径
+        description: 相对工作区 /workspace 或绝对路径，不含空格
+        pattern: ^(?!/?-)/?[A-Za-z0-9._][A-Za-z0-9._/-]{0,254}$
+        default: chall
+      arguments: &id002
+        type: string
+        title: 命令行参数
+        default: ''
+        maxLength: 16000
+      stdin: &id003
+        type: string
+        title: 标准输入
+        default: ''
+        maxLength: 131072
+      stdin_encoding: &id004
+        type: string
+        title: 输入编码
+        default: escaped
+        enum:
+        - escaped
+        - text
+        - hex
+        - base64
+      engine:
+        type: string
+        title: 运行引擎
+        default: auto
+        enum:
+        - auto
+        - native
+        - qemu_x86_64
+      sysroot:
+        type: string
+        title: Guest sysroot
+        default: /usr/x86_64-linux-gnu
+      timeout:
+        type: integer
+        title: 超时秒数
+        default: 10
+        minimum: 1
+        maximum: 300
+    required:
+    - path
+    additionalProperties: false
+  timeout: 330
+  enabled: true
+  workspace_mode: task
+- name: python_run
+  title: Python 批量计算
+  description: 在系统 Python 中执行代码，内含 numpy、pwntools、capstone、unicorn。NumPy 适合分块向量化搜索；timeout
+    可选，最大 1800 秒。
+  group: 二进制
+  command: /usr/bin/python3
+  args:
+  - /app/tools/python_run.py
+  input_mode: json_stdin
+  dependencies:
+    apt:
+    - python3-numpy
+  input_schema:
+    type: object
+    properties:
+      code:
+        type: string
+        title: Python 代码
+        default: import numpy as np; print(np.arange(10).sum())
+        maxLength: 128000
+      stdin:
+        type: string
+        title: 标准输入
+        default: ''
+        maxLength: 131072
+      timeout:
+        type: integer
+        title: 超时秒数
+        default: 120
+        minimum: 1
+        maximum: 1800
+    required:
+    - code
+    additionalProperties: false
+  timeout: 1830
+  enabled: true
+  workspace_mode: shared
+- name: unicorn_elf_run
+  title: Unicorn ELF 模拟
+  description: 加载 x86-64 ELF 的 PT_LOAD 段，支持局部函数、寄存器/内存初始化、断点、轨迹及步数限制。仅模拟 read/write/exit/brk/arch_prctl；不加载动态解释器或共享库，完整动态程序使用
+    bin_run。地址均为加载后虚拟地址。
+  group: 二进制
+  command: /usr/bin/python3
+  args:
+  - /app/tools/unicorn_elf.py
+  input_mode: json_stdin
+  dependencies:
+    apt:
+    - python3-unicorn
+    - python3-pyelftools
+  input_schema:
+    type: object
+    properties:
+      path: *id001
+      arguments: *id002
+      stdin: *id003
+      stdin_encoding: *id004
+      mode:
+        type: string
+        title: 执行模式
+        default: process
+        enum:
+        - process
+        - function
+      entry:
+        type: string
+        title: 入口地址
+        default: ''
+      load_base:
+        type: string
+        title: PIE 加载基址
+        default: '0x400000'
+      until:
+        type: string
+        title: 停止地址
+        default: ''
+      breakpoints:
+        type: string
+        title: 断点地址（逗号分隔）
+        default: ''
+      registers:
+        type: string
+        title: 寄存器 JSON
+        default: '{}'
+        maxLength: 4000
+      memory:
+        type: string
+        title: 内存初始化 JSON
+        default: '[]'
+        maxLength: 131072
+      inspect:
+        type: string
+        title: 内存读取 JSON
+        default: '[]'
+        maxLength: 8000
+      max_instructions:
+        type: integer
+        title: 最大指令数
+        default: 100000
+        minimum: 1
+        maximum: 5000000
+      timeout:
+        type: integer
+        title: 超时秒数
+        default: 10
+        minimum: 1
+        maximum: 120
+      trace_limit:
+        type: integer
+        title: 保留末尾指令数
+        default: 32
+        minimum: 0
+        maximum: 2000
+    required:
+    - path
+    additionalProperties: false
+  timeout: 150
+  enabled: true
+  workspace_mode: task
+- name: gdb_x86_64
+  title: QEMU 跨架构调试
+  description: 启动独立 QEMU/GDB 会话，执行多行 GDB 命令，如 break、continue、stepi、info registers。使用每次调用独立的
+    Unix socket，不占共享 TCP 端口；返回后结束会话。
+  group: 二进制
+  command: /usr/bin/python3
+  args:
+  - /app/tools/gdb_run.py
+  input_mode: json_stdin
+  dependencies:
+    apt:
+    - gdb-multiarch
+    - qemu-user
+    - libc6-amd64-cross
+  input_schema:
+    type: object
+    properties:
+      path: *id001
+      arguments: *id002
+      stdin: *id003
+      stdin_encoding: *id004
+      commands:
+        type: string
+        title: GDB 命令
+        default: 'info registers
+
+          x/10i $pc'
+        maxLength: 32000
+      sysroot:
+        type: string
+        title: Guest sysroot
+        default: /usr/x86_64-linux-gnu
+      timeout:
+        type: integer
+        title: 超时秒数
+        default: 30
+        minimum: 1
+        maximum: 300
+    required:
+    - path
+    additionalProperties: false
+  timeout: 330
+  enabled: true
+  workspace_mode: task

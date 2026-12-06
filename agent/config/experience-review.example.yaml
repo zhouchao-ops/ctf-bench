@@ -1,0 +1,16 @@
+enabled: false
+base_url: https://api.example.com/v1
+model: ""
+# 在网页单独填写 API Key；也可在本地配置文件设置 api_key。
+require_api_key: false
+context_window: 131072
+temperature: 0.3
+timeout_seconds: 90
+concurrency: 2
+max_attempts: 3
+refinement_rounds: 2
+candidate_limit: 12
+max_output_tokens: 4000
+minimum_score: 4
+minimum_evidence_score: 3
+response_format: json_object

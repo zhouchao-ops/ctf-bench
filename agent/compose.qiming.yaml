@@ -1,0 +1,78 @@
+name: qiming
+
+x-build-args: &build-args
+  NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+  UV_IMAGE: ${UV_IMAGE:-ghcr.io/astral-sh/uv:0.12.18}
+  KALI_IMAGE: ${KALI_IMAGE:-kalilinux/kali-rolling:latest}
+  KALI_MIRROR: ${KALI_MIRROR:-http://http.kali.org/kali}
+  EXTRA_PACKAGES: ${EXTRA_PACKAGES:-}
+  PWN_EXTRA: ${PWN_EXTRA:-}
+
+services:
+  toolbox-base:
+    profiles: [build]
+    image: ${MCP_BASE_IMAGE:-qiming-tools:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args: *build-args
+  toolbox:
+    image: ${QIMING_IMAGE:-qiming-agent:local}
+    build:
+      context: .
+      dockerfile: Dockerfile.claude
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-bookworm-slim}
+        MCP_BASE_IMAGE: ${MCP_BASE_IMAGE:-qiming-tools:local}
+        CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-2.1.285}
+    ports:
+      - target: 8765
+        published: "${QIMING_PORT:-8876}"
+        host_ip: ${QIMING_BIND:-}
+        protocol: tcp
+    environment:
+      KALI_MCP_TOKEN: ${KALI_MCP_TOKEN:?Run ./scripts/setup.sh first}
+      KALI_ADMIN_TOKEN: ${KALI_ADMIN_TOKEN:-}
+      KALI_CONSOLE_NO_AUTH: ${KALI_CONSOLE_NO_AUTH:-true}
+      KALI_PUBLIC_URL: ${KALI_PUBLIC_URL:-http://localhost:8876}
+      KALI_AGENT_SERVICE_URL: ${KALI_AGENT_SERVICE_URL:-http://localhost:8765}
+      BENCHMARK_BASE_URL: ${BENCHMARK_BASE_URL:-}
+      BENCHMARK_VPN_CHECK_URL: ${BENCHMARK_VPN_CHECK_URL:-}
+      KALI_CLAUDE_ENABLED: "true"
+      KALI_CLAUDE_COMMAND: claude
+      CLAUDE_CONFIG_DIR: /data/claude-config
+      KALI_DATA_DIR: /data
+      KALI_WORKSPACE_DIR: /workspace
+      KALI_CONCURRENCY: ${KALI_CONCURRENCY:-4}
+      KALI_LOG_LIMIT: ${KALI_LOG_LIMIT:-16777216}
+      HOME: /data/home
+    volumes:
+      - ./data:/data
+      - ./workspace:/workspace
+      - type: bind
+        source: ./data/skills
+        target: /app/integrations/claude/skills
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/original-package/exports
+        target: /app/exports
+        read_only: true
+        bind:
+          create_host_path: false
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=512m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+    mem_limit: ${QIMING_MEMORY:-4g}
+    stop_grace_period: 30s
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

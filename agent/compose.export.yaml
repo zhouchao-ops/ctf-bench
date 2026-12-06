@@ -1,0 +1,11 @@
+# Local source overlay for the single-task export feature.
+#
+# The release image bakes /app/server and /app/web/dist.  Mounting the local
+# source and built frontend lets the new export endpoint and the "导出记录"
+# button take effect without rebuilding the 2.6 GB image.  A production build
+# should copy server/ and web/dist into the image instead.
+services:
+  toolbox:
+    volumes:
+      - ./server:/app/server:ro
+      - ./web/dist:/app/web/dist:ro

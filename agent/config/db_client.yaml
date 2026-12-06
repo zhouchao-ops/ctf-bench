@@ -1,0 +1,23 @@
+name: db_client
+title: 数据库客户端
+description: 调用容器内 MariaDB/MySQL 和 Redis 原生客户端。SQL 原样输入；Redis 支持分号或换行分隔多条命令，同一连接执行。可选端口默认 MySQL 3306、Redis 6379。密码通过标准输入及子进程环境传递。
+group: 数据库
+command: python3
+args: [/app/tools/db_client.py]
+input_mode: json_stdin
+dependencies:
+  apt: [mariadb-client, redis-tools]
+timeout: 120
+workspace_mode: task
+input_schema:
+  type: object
+  properties:
+    host: {type: string, default: 'localhost', pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,252}$'}
+    port: {type: string, default: '', pattern: '^[0-9]{0,5}$'}
+    scheme: {type: string, enum: [mysql, redis], default: mysql}
+    user: {type: string, default: ''}
+    password: {type: string, default: ''}
+    command: {type: string, minLength: 1}
+    database: {type: string, default: ''}
+  required: [command]
+  additionalProperties: false

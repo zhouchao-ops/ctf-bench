@@ -1,0 +1,37 @@
+import { test, expect } from "@playwright/test";
+
+test("skills catalogue, details, activation and navigation", async ({ page }) => {
+  await page.goto("/");
+  const group = page.getByRole("group", { name: "工具与扩展", exact: true });
+  await expect(group.getByRole("button", { name: "Skills", exact: true })).toBeVisible();
+  await group.getByRole("button", { name: "Skills", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Skills", exact: true })).toBeVisible();
+  await expect(page.getByTestId("skill-toolbox-evolve")).toBeVisible();
+  const row = page.getByTestId("skill-binary-exploit");
+  const toggle = row.getByRole("switch");
+  await expect(toggle).toBeChecked();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page.getByLabel("搜索 Skills").fill("binary");
+  await expect(page.getByTestId("skill-web-exploit")).toHaveCount(0);
+  await row.getByRole("button").click();
+  await expect(page.getByRole("dialog")).toContainText("name: binary-exploit");
+  await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: "../artifacts/skills-detail-desktop.png", fullPage: true });
+  await page.keyboard.press("Escape");
+  await page.getByLabel("搜索 Skills").clear();
+  await page.screenshot({ path: "../artifacts/skills-desktop.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.screenshot({ path: "../artifacts/skills-mobile.png", fullPage: true });
+  await row.getByRole("button").click();
+  await expect(page.getByRole("dialog")).toContainText("name: binary-exploit");
+  await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.screenshot({ path: "../artifacts/skills-detail-mobile.png", fullPage: true });
+});

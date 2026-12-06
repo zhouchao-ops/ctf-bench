@@ -1,0 +1,38 @@
+{
+  "archive": "penmcp-main.zip",
+  "sha256": "193a0037cce902397192959533f5c4f7a3ebbb64c585af1e17376de28329947e",
+  "bytes": 857997,
+  "files": {
+    "exports/tools.json": "8904894f53c20dad61dd08544c095a6f42ae90c4e7d4d8b8cd63fc92ae5c4ee4",
+    "exports/toolsets.json": "d8badd7e1117e7dee6b67a04b839947bc09ccda01885d25b979c84d800d6122e",
+    "integrations/claude/skills/binary-exploit/SKILL.md": "2d36f7a2d959df722c7609ee2294bc4bd2e314420583b5a15cadaf2cd66e3730",
+    "integrations/claude/skills/kali-toolbox-ops/SKILL.md": "e83695acca216e5aa0d5d162482da770267e7215ae5707bc5e76ca9d865e8905",
+    "integrations/claude/skills/toolbox-evolve/SKILL.md": "699b1b117f08900e218c684d21630caaa21be7b4400446facd956c423e0e29ee",
+    "integrations/claude/skills/tsec-benchmark/SKILL.md": "0d4443f7f5e3cccc1c508ef7bfaecefedea2cc8c075f36a60de14a621f9e7c02",
+    "integrations/claude/skills/web-exploit/SKILL.md": "5fa7b2df3f4aebf18ed5a39ac9c14da8c372ae3d4a470fe29998263762c1a246"
+  },
+  "counts": {
+    "skills": 5,
+    "tools": 31,
+    "toolsets": 1
+  },
+  "absent": [
+    "runtime_database",
+    "experiences_export",
+    "cves_export",
+    "workspace_contents"
+  ],
+  "original_files": {
+    "exports/tools.json": "5c29f84275405898e972cb769258958ca30935baf208352c5d3ad9d79dbf75f3",
+    "exports/toolsets.json": "d8badd7e1117e7dee6b67a04b839947bc09ccda01885d25b979c84d800d6122e",
+    "integrations/claude/skills/binary-exploit/SKILL.md": "2d36f7a2d959df722c7609ee2294bc4bd2e314420583b5a15cadaf2cd66e3730",
+    "integrations/claude/skills/kali-toolbox-ops/SKILL.md": "e83695acca216e5aa0d5d162482da770267e7215ae5707bc5e76ca9d865e8905",
+    "integrations/claude/skills/toolbox-evolve/SKILL.md": "699b1b117f08900e218c684d21630caaa21be7b4400446facd956c423e0e29ee",
+    "integrations/claude/skills/tsec-benchmark/SKILL.md": "cd4cb2730ca87019ad07d3bde43956033970411bef452e0247fb5e8c8b1275e6",
+    "integrations/claude/skills/web-exploit/SKILL.md": "87de611a7bac46db750c367051438fec1834c7dc6b6115ad41e302d88fe2e527"
+  },
+  "portability_changes": [
+    "Target input defaults use localhost instead of fixed numeric addresses.",
+    "Competition API and VPN check endpoints must be supplied per deployment or task."
+  ]
+}
